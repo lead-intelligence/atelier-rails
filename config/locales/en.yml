@@ -1,0 +1,7 @@
+en:
+  atelier:
+    entries:
+      show:
+        alert: That sign-in link is not valid or has expired.
+    people:
+      owner: Owner

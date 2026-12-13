@@ -1,0 +1,7 @@
+es:
+  atelier:
+    entries:
+      show:
+        alert: El enlace para entrar no es válido o ya venció.
+    people:
+      owner: Dueño
