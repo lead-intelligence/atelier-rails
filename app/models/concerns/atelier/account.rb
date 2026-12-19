@@ -37,6 +37,15 @@ module Atelier
         user
       end
 
+      # Someone to try the app as, such as a simulated person: an account
+      # like the one at `like`, with its own email, name and password, or a
+      # plain account without `like`.
+      def create_atelier_person!(email:, name:, password:, like: nil)
+        user = like ? find_by!(email_address: like).dup : new
+        user.update!(email_address: email, name:, password:, confirmed_at: Time.current)
+        user
+      end
+
       def demo_account!(role, name:)
         find_or_create_by!(email_address: "#{role}@#{DEMO_DOMAIN}") do |user|
           user.name = name
