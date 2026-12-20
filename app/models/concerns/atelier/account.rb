@@ -23,18 +23,27 @@ module Atelier
       end
 
       # The account for the email, made when missing, with each value that is
-      # not blank. The app's own validations check the values.
-      def give_atelier_access!(email:, **values)
+      # not blank: its name, and a role it is given (`atelier_roles`). The app's
+      # own validations check the values.
+      def give_atelier_access!(email:, name: nil, role: nil)
         user = find_or_initialize_by(email_address: email)
         user.password = SecureRandom.base58(24) if user.new_record?
         user.confirmed_at ||= Time.current
-        values.compact_blank.each do |column, value|
-          raise ArgumentError, "this app's users have no #{column}" unless column_names.include?(column.to_s)
-
-          user.public_send(:"#{column}=", value)
-        end
+        user.name = name if name.present?
+        user.atelier_role = role if role.present?
         user.save!
         user
+      end
+
+      # The roles Atelier can give a person, key => label: each person the app
+      # names in `atelier.people` that its users can be.
+      def atelier_roles
+        I18n.t("atelier.people").to_h { |key, label| [ key.to_s, label ] }.select { |key, _| atelier_role?(key) }
+      end
+
+      # A role is a yes-or-no column of that name, or a value of `role`.
+      def atelier_role?(key)
+        columns_hash[key]&.type == :boolean || column_names.include?("role")
       end
 
       # Someone to try the app as, such as a simulated person: an account
@@ -69,6 +78,13 @@ module Atelier
       rescue ArgumentError, JSON::ParserError
         nil
       end
+    end
+
+    # Gives the role, which `atelier_role?` accepts; it takes none away.
+    def atelier_role=(key)
+      raise ArgumentError, "this app has no role #{key}" unless self.class.atelier_role?(key)
+
+      self.class.columns_hash[key]&.type == :boolean ? self[key] = true : self.role = key
     end
 
     def atelier_label

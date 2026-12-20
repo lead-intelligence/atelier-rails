@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+`atelier:roles` lists the roles Atelier can give a person: each person the app names in
+`atelier.people` that its users can be, by a yes-or-no column of that name (`staff`) or by `role`.
+`atelier:access` gives that `ROLE`, and no longer takes `ADMIN`: name `admin` in `atelier.people` to
+give it.
+
 ## 0.2.0
 
 `User.create_atelier_person!`: an account like one of the accounts to try with, with its own email,

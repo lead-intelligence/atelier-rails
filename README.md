@@ -9,7 +9,7 @@ mounts it, says who its users are and what its business counts, and Atelier can 
 | Each new error, told to Atelier as it happens | `Atelier::ErrorReportJob` |
 | The business's weekly numbers | `GET /business_feed` |
 | A sign-in link with no password, on staging only | `GET /atelier/enter` |
-| The owner's account, the accounts to try with, and access for a person | `bin/rails atelier:owner`, `atelier:people`, `atelier:access` |
+| The owner's account, the accounts to try with, the roles, and access for a person | `bin/rails atelier:owner`, `atelier:people`, `atelier:roles`, `atelier:access` |
 | A simulated person's account, like one of the accounts to try with | `User.create_atelier_person!` |
 
 ## Install
@@ -19,7 +19,7 @@ It needs Rails 8.1, [Solid Errors](https://github.com/fractaledmind/solid_errors
 
 ```ruby
 # Gemfile
-gem "atelier-rails", github: "lead-intelligence/atelier-rails", tag: "v0.1.0"
+gem "atelier-rails", github: "lead-intelligence/atelier-rails", tag: "v0.3.0"
 
 # config/routes.rb
 mount Atelier::Engine => "/"
@@ -59,16 +59,20 @@ Never set `ATELIER_ENTER_KEY` in production: whoever has it signs in as anyone.
 ## Accounts
 
 `Atelier::Account` gives `User` what the tasks and the sign-in link use. The app redefines what does not
-fit its users: `create_atelier_owner!`, `give_atelier_access!`, `create_atelier_person!`, `atelier_people`, `from_atelier_token`
-and `atelier_label`.
+fit its users: `create_atelier_owner!`, `give_atelier_access!`, `atelier_roles`, `create_atelier_person!`, `atelier_people`,
+`from_atelier_token` and `atelier_label`.
 
 - `atelier:owner` takes `EMAIL` and `PASSWORD` from the environment, and exits 3, changing nothing, when
   the account exists.
 - `atelier:people` prints `email<TAB>label`, the owner first: the oldest account outside `demo.test`. The
   demo accounts come after. The app's seeds make them with `User.demo_account!("seller", name: "Sam")`,
   and the label is `atelier.people.seller` in the app's locales, or the name.
-- `atelier:access` takes `EMAIL`, `NAME`, `ROLE` and `ADMIN`, finds or makes the account, and prints a
-  link to choose its password. A blank value keeps what the account has.
+- `atelier:roles` prints `key<TAB>label`, the roles Atelier offers when it gives a person access: each
+  person the app names in `atelier.people` that its users can be. A role is a yes-or-no column of that
+  name, such as `staff` or `admin`, or a value of a `role` column. The owner is `owner`, in this gem's
+  locales.
+- `atelier:access` takes `EMAIL`, `NAME` and `ROLE`, finds or makes the account, and prints a link to
+  choose its password. A blank value keeps what the account has; a role is given, never taken away.
 - `User.create_atelier_person!(like:, email:, name:, password:)` makes an account like the one whose
   email is `like` (a copy of its columns, such as the role), with its own email, name and password,
   confirmed. Without `like` it is a plain account. Doppel calls it in a copy of the app, once for each

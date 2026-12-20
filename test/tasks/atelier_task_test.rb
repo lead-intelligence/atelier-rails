@@ -8,6 +8,7 @@ class AtelierTaskTest < ActiveSupport::TestCase
     @task.reenable
     Rake::Task["atelier:people"].reenable
     Rake::Task["atelier:access"].reenable
+    Rake::Task["atelier:roles"].reenable
   end
 
   test "makes the owner's account, confirmed, that signs in with the password" do
@@ -50,7 +51,7 @@ class AtelierTaskTest < ActiveSupport::TestCase
 
   test "access makes a confirmed account and prints only the link to choose its password" do
     output, = capture_io do
-      with_env("EMAIL" => "Ana@Atelier.test", "NAME" => "Ana", "ROLE" => "", "ADMIN" => "") { Rake::Task["atelier:access"].invoke }
+      with_env("EMAIL" => "Ana@Atelier.test", "NAME" => "Ana", "ROLE" => "") { Rake::Task["atelier:access"].invoke }
     end
 
     user = User.find_by!(email_address: "ana@atelier.test")
@@ -73,21 +74,43 @@ class AtelierTaskTest < ActiveSupport::TestCase
     assert_equal user, User.find_by_password_reset_token(output.split("/")[-2])
   end
 
-  test "access sets the role and admin of an app whose users have them" do
-    capture_io { with_env("EMAIL" => "ana@atelier.test", "NAME" => "Ana", "ROLE" => "seller", "ADMIN" => "true") { Rake::Task["atelier:access"].invoke } }
+  test "roles lists each person the app names that its users can be, one key<TAB>label per line" do
+    I18n.backend.store_translations(I18n.default_locale, atelier: { people: { admin: "Administrador", seller: "Vendedor" } })
+
+    output, = capture_io { Rake::Task["atelier:roles"].invoke }
+
+    assert_equal [ "owner\t#{I18n.t("atelier.people.owner")}", "admin\tAdministrador", "seller\tVendedor" ], output.lines(chomp: true)
+  ensure
+    I18n.reload!
+  end
+
+  test "roles of an app whose users have no role are their yes-or-no columns the app names" do
+    I18n.backend.store_translations(I18n.default_locale, atelier: { people: { admin: "Administrador", seller: "Vendedor" } })
+
+    output, = capture_io { without_role { Rake::Task["atelier:roles"].invoke } }
+
+    assert_equal [ "admin\tAdministrador" ], output.lines(chomp: true)
+  ensure
+    I18n.reload!
+  end
+
+  test "access gives the role, as its role or its yes-or-no column" do
+    capture_io { with_env("EMAIL" => "ana@atelier.test", "NAME" => "Ana", "ROLE" => "seller") { Rake::Task["atelier:access"].invoke } }
+    Rake::Task["atelier:access"].reenable
+    capture_io { with_env("EMAIL" => "ana@atelier.test", "NAME" => nil, "ROLE" => "admin") { Rake::Task["atelier:access"].invoke } }
 
     user = User.find_by!(email_address: "ana@atelier.test")
     assert_equal [ "seller", true ], [ user.role, user.admin ]
   end
 
-  test "access refuses a column this app's users do not have, and makes nothing" do
+  test "access refuses a role this app's users cannot have, and makes nothing" do
     error = nil
     _, said = capture_io do
       error = assert_raises(SystemExit) { with_env("EMAIL" => "ana@atelier.test", "NAME" => "Ana", "ROLE" => "seller") { without_role { Rake::Task["atelier:access"].invoke } } }
     end
 
     assert_equal 1, error.status
-    assert_equal "this app's users have no role\n", said
+    assert_equal "this app has no role seller\n", said
     assert_not User.exists?(email_address: "ana@atelier.test")
   end
 
