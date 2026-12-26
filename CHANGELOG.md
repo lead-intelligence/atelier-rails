@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+A migration that changes a column in SQLite keeps the rows that name its table. Rails 8.1 drops the old
+copy of the table with the foreign keys on, so `on_delete: :cascade` deleted those rows, and `:nullify`
+emptied their column, with no error.
+
 ## 0.3.0
 
 `atelier:roles` lists the roles Atelier can give a person: each person the app names in

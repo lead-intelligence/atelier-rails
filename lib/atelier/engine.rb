@@ -8,6 +8,10 @@ module Atelier
       app.config.action_mailer.perform_deliveries = false if ENV["ATELIER_ENTER_KEY"].present?
     end
 
+    initializer "atelier.keep_children" do
+      ActiveSupport.on_load(:active_record_sqlite3adapter) { ActiveRecord::Migrator.prepend(KeepChildren) }
+    end
+
     initializer "atelier.filter_parameters" do |app|
       app.config.filter_parameters += [ /\Atoken\z/ ]
     end

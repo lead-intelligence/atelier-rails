@@ -10,6 +10,7 @@ mounts it, says who its users are and what its business counts, and Atelier can 
 | The business's weekly numbers | `GET /business_feed` |
 | A sign-in link with no password, on staging only | `GET /atelier/enter` |
 | The owner's account, the accounts to try with, the roles, and access for a person | `bin/rails atelier:owner`, `atelier:people`, `atelier:roles`, `atelier:access` |
+| Migrations that keep the rows other tables have | `Atelier::KeepChildren` |
 | A simulated person's account, like one of the accounts to try with | `User.create_atelier_person!` |
 
 ## Install
@@ -19,7 +20,7 @@ It needs Rails 8.1, [Solid Errors](https://github.com/fractaledmind/solid_errors
 
 ```ruby
 # Gemfile
-gem "atelier-rails", github: "lead-intelligence/atelier-rails", tag: "v0.3.0"
+gem "atelier-rails", github: "lead-intelligence/atelier-rails", tag: "v0.4.0"
 
 # config/routes.rb
 mount Atelier::Engine => "/"
@@ -100,6 +101,16 @@ headers, raw paths or user ids. Both feeds take 60 requests a minute.
 
 A new error, or one that comes back after it was resolved, is posted in the same shape. A refusal or a
 network failure is tried again, up to 10 times.
+
+## Migrations
+
+SQLite changes a column (`change_column`, `change_column_null`, `remove_column`, `rename_column`, a new
+foreign key or check) by copying its table and dropping the old one. Rails 8.1 does it with the foreign
+keys on, so `on_delete` ran on every row that named the table: `:cascade` deleted them, `:nullify` emptied
+them. With this gem a migration runs with the foreign keys off, and nothing is lost.
+
+So `on_delete` does not run in a migration. One that deletes rows deletes those that name them too, or it
+fails and changes nothing.
 
 ## Testing an app
 
